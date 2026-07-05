@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sanitary Information System | ระบบสารสนเทศงานสุขาภิบาล</title>
+    
+    <!-- Google Font: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- AdminLTE CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
+    <!-- Bootstrap 4 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <style>
+        body { font-family: 'Prompt', sans-serif; background-color: #f4f6f9;}
+        h1, h2, h3, h4, h5, h6 { font-family: 'Prompt', sans-serif; }
+        .content-wrapper { display: none; } 
+        .content-wrapper.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* Custom Loader */
+        #loader-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.9); z-index: 9999;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid #f3f3f3;
+            border-top: 5px solid #28a745; border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .card-header { background-color: #28a745; color: white; }
+        .sidebar-dark-primary { background-color: #1e282c; }
+        .nav-sidebar .nav-item>.nav-link { color: #c2c7d0; }
+        .nav-sidebar .nav-item>.nav-link.active { background-color: #28a745; color: #fff; }
+    </style>
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+
+    <!-- Global Loader -->
+    <div id="loader-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <h4 class="mt-3 text-success" id="loader-text">กำลังประมวลผล...</h4>
+    </div>
+
+    <div class="wrapper">
+
+        <!-- Navbar -->
+        <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+                </li>
+                <li class="nav-item d-none d-sm-inline-block">
+                    <a href="#" class="nav-link font-weight-bold text-success">Sanitary Information System</a>
+                </li>
+            </ul>
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="#" onclick="toggleDarkMode()">
+                        <i class="fas fa-moon"></i>
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link" data-toggle="dropdown" href="#">
+                        <i class="far fa-user"></i> Admin
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Sidebar -->
+        <aside class="main-sidebar sidebar-dark-primary elevation-4">
+            <a href="#" class="brand-link">
+                <i class="fas fa-leaf fa-2x brand-image img-circle elevation-3 text-success bg-white p-1" style="opacity: .8"></i>
+                <span class="brand-text font-weight-light">ระบบงานสุขาภิบาล</span>
+            </a>
+
+            <div class="sidebar">
+                <nav class="mt-2">
+                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link active" onclick="navigate('dashboard', this)">
+                                <i class="nav-icon fas fa-tachometer-alt"></i>
+                                <p>Dashboard</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" onclick="navigate('input-form', this)">
+                                <i class="nav-icon fas fa-edit"></i>
+                                <p>บันทึกข้อมูลการปฏิบัติงาน</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" onclick="navigate('report-view', this); fetchTableData();">
+                                <i class="nav-icon fas fa-file-pdf"></i>
+                                <p>สรุปรายงาน PDF/Excel</p>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- ================= SECTION: DASHBOARD ================= -->
+        <div id="dashboard" class="content-wrapper active p-3">
+            <div class="content-header">
+                <div class="container-fluid">
+                    <h1 class="m-0">ภาพรวมระบบ (Dashboard)</h1>
+                </div>
+            </div>
+            
+            <section class="content">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-lg-3 col-6">
+                            <div class="small-box bg-info">
+                                <div class="inner"><h3 id="dash-total">0</h3><p>กิจกรรมทั้งหมด</p></div>
+                                <div class="icon"><i class="fas fa-tasks"></i></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-6">
+                            <div class="small-box bg-success">
+                                <div class="inner"><h3 id="dash-good">0</h3><p>คุณภาพ: ดี</p></div>
+                                <div class="icon"><i class="fas fa-star"></i></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-6">
+                            <div class="small-box bg-warning">
+                                <div class="inner"><h3 id="dash-pass">0</h3><p>คุณภาพ: ผ่านมาตรฐาน</p></div>
+                                <div class="icon"><i class="fas fa-check-circle"></i></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-6">
+                            <div class="small-box bg-danger">
+                                <div class="inner"><h3 id="dash-improve">0</h3><p>คุณภาพ: ต้องปรับปรุง</p></div>
+                                <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="card card-success card-outline">
+                                <div class="card-header">
+                                    <h3 class="card-title"><i class="fas fa-chart-bar mr-1"></i> กราฟแสดงจำนวนกิจกรรมจำแนกตามคุณภาพ</h3>
+                                </div>
+                                <div class="card-body">
+                                    <!-- เพิ่ม Filter วันที่ -->
+                                    <div class="row mb-3">
+                                        <div class="col-md-3">
+                                            <label class="text-sm">จากวันที่</label>
+                                            <input type="date" id="dashStartDate" class="form-control">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="text-sm">ถึงวันที่</label>
+                                            <input type="date" id="dashEndDate" class="form-control">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="text-sm">งานหลัก</label>
+                                            <select class="form-control" id="filterMainTask">
+                                                <option value="all">-- ทุกงานหลัก --</option>
+                                                <option value="งานช่วยดำเนินโครงการ">งานช่วยดำเนินโครงการ</option>
+                                                <option value="งานสนับสนุนภารกิจของงานรักษาความสะอาด">งานสนับสนุนภารกิจของงานรักษาความสะอาด</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2 d-flex align-items-end">
+                                            <button class="btn btn-primary w-100" onclick="updateDashboard()"><i class="fas fa-filter"></i> กรอง</button>
+                                        </div>
+                                    </div>
+                                    <div class="chart">
+                                        <canvas id="mainChart" style="min-height: 300px; height: 300px; max-height: 300px; max-width: 100%;"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================= SECTION: INPUT FORM ================= -->
+        <div id="input-form" class="content-wrapper p-3">
+            <div class="content-header">
+                <div class="container-fluid"><h1 class="m-0">บันทึกข้อมูลผลการปฏิบัติงาน</h1></div>
+            </div>
+            
+            <section class="content">
+                <div class="container-fluid">
+                    <div class="card card-success card-outline">
+                        <div class="card-header">
+                            <h3 class="card-title">ฟอร์มบันทึกข้อมูล</h3>
+                        </div>
+                        <form id="dataForm" onsubmit="submitForm(event)">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label>ชื่อ-นามสกุล (ผู้ปฏิบัติงาน) <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="empName" required>
+                                    </div>
+                                    <div class="col-md-6 form-group">
+                                        <label>ชื่อตำแหน่งงาน <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="empPosition" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label>ชื่องานหลัก <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="mainTask" required>
+                                            <option value="">-- เลือก --</option>
+                                            <option value="งานช่วยดำเนินโครงการ">งานช่วยดำเนินโครงการ</option>
+                                            <option value="งานสนับสนุนภารกิจของงานรักษาความสะอาด">งานสนับสนุนภารกิจของงานรักษาความสะอาด</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 form-group">
+                                        <label>ชื่องานย่อย <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="subTask" required>
+                                            <option value="">-- เลือก --</option>
+                                            <option value="โครงการแยกขยะ สะสมแต้ม">โครงการแยกขยะ สะสมแต้ม</option>
+                                            <option value="โครงการจัดการน้ำเสียในครัวเรือน">โครงการจัดการน้ำเสียในครัวเรือน</option>
+                                            <option value="โครงการขยะสร้างสุข">โครงการขยะสร้างสุข</option>
+                                            <option value="งานด้านธุรการ">งานด้านธุรการ</option>
+                                            <option value="งานด้านระบบสารสนเทศ">งานด้านระบบสารสนเทศ</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-8 form-group">
+                                        <label>ชื่อกิจกรรมของงานย่อย <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="activityName" placeholder="ระบุรายละเอียดกิจกรรม" required>
+                                    </div>
+                                    <div class="col-md-4 form-group">
+                                        <label>ปริมาณงาน <span class="text-danger">*</span></label> <!-- เปลี่ยนจากจำนวนกิจกรรม -->
+                                        <input type="number" class="form-control" id="activityAmount" min="1" required>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4 form-group">
+                                        <label>คุณภาพของกิจกรรม <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="activityQuality" required>
+                                            <option value="">-- เลือก --</option>
+                                            <option value="ดี">ดี</option>
+                                            <option value="ผ่านมาตรฐาน">ผ่านมาตรฐาน</option>
+                                            <option value="ต้องปรับปรุง">ต้องปรับปรุง</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 form-group">
+                                        <label>รูปภาพกิจกรรม (จำกัด 5MB)</label>
+                                        <input type="file" class="form-control-file" id="uploadImage" accept="image/png, image/jpeg, image/webp">
+                                    </div>
+                                    <!-- ปลดล็อกไฟล์เอกสาร -->
+                                    <div class="col-md-4 form-group">
+                                        <label>แนบไฟล์ผลงาน (Portfolio) <small class="text-muted">(PDF, DOCX)</small></label>
+                                        <input type="file" class="form-control-file" id="uploadFile" accept=".pdf, .docx, .xlsx, .zip">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer text-right">
+                                <button type="reset" class="btn btn-secondary">ล้างข้อมูล</button>
+                                <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> บันทึกข้อมูล</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================= SECTION: REPORT & PDF ================= -->
+        <div id="report-view" class="content-wrapper p-3">
+            <div class="content-header">
+                <div class="container-fluid"><h1 class="m-0">รายงานและการส่งออก (Report & Export)</h1></div>
+            </div>
+            
+            <section class="content">
+                <div class="container-fluid">
+                    <div class="card card-success card-outline">
+                        <div class="card-header">
+                            <h3 class="card-title">รายการข้อมูลการปฏิบัติงาน</h3>
+                            <div class="card-tools">
+                                <button class="btn btn-sm btn-danger" onclick="generatePDF()"><i class="fas fa-file-pdf"></i> สร้างรายงาน PDF</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- เพิ่ม Filter วันที่ -->
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <label class="text-sm">จากวันที่</label>
+                                    <input type="date" id="reportStartDate" class="form-control">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="text-sm">ถึงวันที่</label>
+                                    <input type="date" id="reportEndDate" class="form-control">
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button class="btn btn-primary" onclick="updateTable()"><i class="fas fa-filter"></i> กรองข้อมูล</button>
+                                    <button class="btn btn-outline-secondary ml-2" onclick="fetchTableData(true)"><i class="fas fa-sync"></i> รีเฟรชฐานข้อมูล</button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table id="dataTable" class="table table-bordered table-striped w-100">
+                                    <thead>
+                                        <tr>
+                                            <th>รหัสรายการ</th>
+                                            <th>วัน-เวลา</th>
+                                            <th>ผู้ปฏิบัติงาน</th>
+                                            <th>งานหลัก</th>
+                                            <th>งานย่อย</th>
+                                            <th>กิจกรรม</th>
+                                            <th>ปริมาณงาน</th>
+                                            <th>คุณภาพ</th>
+                                            <th>ผลงาน</th>
+                                            <th>รูปภาพ</th>
+                                            <th>ไฟล์ PDF</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableBody">
+                                        <!-- Data injected by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // =========================================================================
+        // IMPORTANT: นำ URL ของ Web App ล่าสุด มาใส่ที่นี่ (ต้องเป็น URL จากการ Deploy ใหม่)
+        // =========================================================================
+        const API_URL = "https://script.google.com/macros/s/AKfycbzJ2oRcL3qMZHM6ExUFo7VkPUrA7Ratpbhr0QTm_Z0Hy0wYpF5lrkA7uFmxoY5aIPqt/exec"; 
+        
+        let dataTable;
+        let mainChart;
+        let rawData = [];
+        let currentFilteredTableData = []; // เก็บ State ของข้อมูลที่ถูกกรองในตารางเพื่อใช้ทำ PDF
+
+        // --- 1. Routing System ---
+        function navigate(pageId, element) {
+            $('.content-wrapper').removeClass('active');
+            $('#' + pageId).addClass('active');
+            $('.nav-link').removeClass('active');
+            if(element) $(element).addClass('active');
+        }
+
+        // --- 2. Initialize System on Load ---
+        $(document).ready(function() {
+            dataTable = $('#dataTable').DataTable({
+                "language": { "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/th.json" },
+                "responsive": true, "autoWidth": false,
+                "order": [[0, 'desc']] // เรียงรหัสรายการล่าสุดขึ้นก่อน
+            });
+            initChart();
+            fetchTableData(); 
+        });
+
+        // --- ฟังก์ชันช่วยเหลือสำหรับตรวจสอบช่วงวันที่ ---
+        function isWithinDateRange(dateString, startDateStr, endDateStr) {
+            if (!startDateStr && !endDateStr) return true;
+            
+            // แปลงรูปแบบวันที่ให้อ่านง่ายและแม่นยำ
+            let recordDate = new Date(dateString);
+            if(isNaN(recordDate.getTime())) recordDate = new Date(dateString.replace(/-/g, '/'));
+            if(isNaN(recordDate.getTime())) return true; // หากอ่านวันที่ไม่ได้ให้ถือว่าผ่าน
+
+            recordDate.setHours(0,0,0,0); // รีเซ็ตเวลาเพื่อเทียบเฉพาะวัน
+
+            if (startDateStr) {
+                const sDate = new Date(startDateStr);
+                sDate.setHours(0,0,0,0);
+                if (recordDate < sDate) return false;
+            }
+            if (endDateStr) {
+                const eDate = new Date(endDateStr);
+                eDate.setHours(23,59,59,999);
+                if (recordDate > eDate) return false;
+            }
+            return true;
+        }
+
+        // --- Helper สำหรับแสดง Error อธิบายให้ชัดเจน ---
+        function handleFetchError(error) {
+            console.error('Fetch Error:', error);
+            $('#loader-overlay').hide();
+            
+            let title = 'การเชื่อมต่อล้มเหลว';
+            let msg = error.message;
+
+            // ดักจับ Failed to fetch เพื่อแจ้งเตือนที่เจาะจง
+            if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                title = 'CORS / Permission Error';
+                msg = 'ไม่สามารถส่งข้อมูลไปที่เซิร์ฟเวอร์ได้ (เบราว์เซอร์บล็อกคำขอ)<br><br>' +
+                      '<b>วิธีแก้ไขที่ Google Apps Script:</b><br>' +
+                      '1. กดปุ่ม <b>Deploy</b> (การทำให้ใช้งานได้)<br>' +
+                      '2. กด <b>Manage deployments</b><br>' +
+                      '3. กด <b>แก้ไข (ไอคอนดินสอ)</b><br>' +
+                      '4. ส่วน "Who has access" (ผู้มีสิทธิ์เข้าถึง) ให้เลือก <b>"Anyone" (ทุกคน)</b><br>' +
+                      '5. กด Deploy และนำ URL ใหม่มาใส่ในโค้ด API_URL';
+            }
+            
+            Swal.fire({ title: title, html: msg, icon: 'error' });
+        }
+
+        // --- 3. Fetch Data From Google Sheet (API) ---
+        function fetchTableData(isRefresh = false) {
+            if (!API_URL || API_URL === "นำ_URL_WEB_APP_มาใส่ที่นี่") return;
+            if (isRefresh) $('#loader-overlay').show();
+            
+            fetch(API_URL + "?action=getData", { redirect: 'follow' })
+                .then(async response => {
+                    const text = await response.text(); 
+                    try { return JSON.parse(text); } 
+                    catch (e) { throw new Error("Server Error:\n" + text.substring(0, 200)); }
+                })
+                .then(data => {
+                    rawData = data; // เก็บ Cache ไว้กรองทีหลัง
+                    updateDashboard(); // อัพเดทและกรอง Dashboard
+                    updateTable();     // อัพเดทและกรอง Table
+                    if(isRefresh) $('#loader-overlay').hide();
+                })
+                .catch(handleFetchError);
+        }
+
+        // --- อัพเดทตารางรายการ และ Filter ตาราง ---
+        function updateTable() {
+            const start = $('#reportStartDate').val();
+            const end = $('#reportEndDate').val();
+            
+            // กรองข้อมูลตามวันที่
+            currentFilteredTableData = rawData.filter(d => isWithinDateRange(d.time, start, end));
+            
+            dataTable.clear();
+            currentFilteredTableData.forEach(d => {
+                let badge = d.quality == 'ดี' ? 'badge-success' : (d.quality == 'ผ่านมาตรฐาน' ? 'badge-warning' : 'badge-danger');
+                
+                // สร้างปุ่มลิงก์ (ถ้ามี)
+                let imgLink = d.imgLink ? `<a href="${d.imgLink}" class="btn btn-sm btn-info" target="_blank" title="ดูรูปภาพ"><i class="fas fa-image"></i></a>` : '-';
+                let portLink = d.portLink ? `<a href="${d.portLink}" class="btn btn-sm btn-primary" target="_blank" title="ดูผลงาน"><i class="fas fa-file-alt"></i></a>` : '-';
+                let pdfLink = d.pdfLink ? `<a href="${d.pdfLink}" class="btn btn-sm btn-danger" target="_blank" title="ดูรายงาน PDF"><i class="fas fa-file-pdf"></i></a>` : '-';
+                
+                // จัดรูปแบบวันที่
+                let dateObj = new Date(d.time);
+                let dateStr = isNaN(dateObj) ? d.time : dateObj.toLocaleString('th-TH');
+
+                // ลำดับคอลัมน์: รหัส | เวลา | ผู้ปฏิบัติ | งานหลัก | งานย่อย | กิจกรรม | ปริมาณ | คุณภาพ | ผลงาน | รูป | PDF
+                dataTable.row.add([
+                    d.id, dateStr, d.name, d.main, d.sub, d.activity, d.amount,
+                    `<span class="badge ${badge}">${d.quality}</span>`, portLink, imgLink, pdfLink
+                ]);
+            });
+            dataTable.draw();
+        }
+
+        // --- 4. Dashboard & Chart Updates ---
+        function initChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            mainChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { x: { stacked: true }, y: { stacked: true } },
+                    plugins: { tooltip: { mode: 'index', intersect: false } }
+                }
+            });
+        }
+
+        function updateDashboard() {
+            const filterMain = $('#filterMainTask').val();
+            const start = $('#dashStartDate').val();
+            const end = $('#dashEndDate').val();
+            
+            // กรองตามวันที่
+            let filteredData = rawData.filter(d => isWithinDateRange(d.time, start, end));
+            // กรองตามงานหลัก
+            if (filterMain !== 'all') {
+                filteredData = filteredData.filter(d => d.main === filterMain);
+            }
+
+            // คำนวณสรุป Card
+            let good = 0, pass = 0, improve = 0;
+            filteredData.forEach(d => {
+                if(d.quality === 'ดี') good++;
+                else if(d.quality === 'ผ่านมาตรฐาน') pass++;
+                else improve++;
+            });
+            
+            $('#dash-total').text(filteredData.length);
+            $('#dash-good').text(good);
+            $('#dash-pass').text(pass);
+            $('#dash-improve').text(improve);
+
+            // อัพเดท Chart
+            const subTasks = ["โครงการแยกขยะ สะสมแต้ม", "โครงการจัดการน้ำเสียในครัวเรือน", "โครงการขยะสร้างสุข", "งานด้านธุรการ", "งานด้านระบบสารสนเทศ"];
+            let chartLabels = ["แยกขยะ", "น้ำเสีย", "ขยะสร้างสุข", "ธุรการ", "ระบบสารสนเทศ"];
+            let dataGood = [0,0,0,0,0], dataPass = [0,0,0,0,0], dataImprove = [0,0,0,0,0];
+
+            filteredData.forEach(d => {
+                let index = subTasks.indexOf(d.sub);
+                if (index > -1) {
+                    if (d.quality === 'ดี') dataGood[index] += Number(d.amount);
+                    else if (d.quality === 'ผ่านมาตรฐาน') dataPass[index] += Number(d.amount);
+                    else dataImprove[index] += Number(d.amount);
+                }
+            });
+
+            mainChart.data = {
+                labels: chartLabels,
+                datasets: [
+                    { label: 'ดี', backgroundColor: '#28a745', data: dataGood },
+                    { label: 'ผ่านมาตรฐาน', backgroundColor: '#ffc107', data: dataPass },
+                    { label: 'ต้องปรับปรุง', backgroundColor: '#dc3545', data: dataImprove }
+                ]
+            };
+            mainChart.update();
+        }
+
+        // --- ฟังก์ชันช่วยเหลืออ่านไฟล์เป็น Base64 ---
+        const getBase64 = (file) => new Promise((resolve, reject) => {
+            if (!file) { resolve(null); return; }
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve({
+                base64: reader.result.split(',')[1],
+                mime: file.type,
+                name: file.name
+            });
+            reader.onerror = error => reject(error);
+        });
+
+        // --- 5. Form Submission (รองรับ 2 ไฟล์) ---
+        async function submitForm(e) {
+            e.preventDefault();
+            if (!API_URL || API_URL === "นำ_URL_WEB_APP_มาใส่ที่นี่") {
+                return Swal.fire('ระบบยังไม่พร้อม', 'กรุณาใส่ API_URL ให้เรียบร้อย', 'error');
+            }
+
+            const imgFile = document.getElementById('uploadImage').files[0];
+            const docFile = document.getElementById('uploadFile').files[0];
+
+            if(imgFile && imgFile.size > 5242880) return Swal.fire('ข้อผิดพลาด', 'รูปภาพต้องไม่เกิน 5MB', 'error');
+            if(docFile && docFile.size > 10485760) return Swal.fire('ข้อผิดพลาด', 'เอกสารผลงานต้องไม่เกิน 10MB', 'error');
+
+            $('#loader-text').text("กำลังบันทึกและอัพโหลดไฟล์ (อาจใช้เวลาสักครู่)...");
+            $('#loader-overlay').show();
+
+            try {
+                // รออ่านไฟล์ให้เสร็จทั้งสองอัน
+                const imgData = await getBase64(imgFile);
+                const docData = await getBase64(docFile);
+
+                const payload = {
+                    action: 'saveData',
+                    name: $('#empName').val(),
+                    position: $('#empPosition').val(),
+                    mainTask: $('#mainTask').val(),
+                    subTask: $('#subTask').val(),
+                    activityName: $('#activityName').val(),
+                    amount: $('#activityAmount').val(),
+                    quality: $('#activityQuality').val(),
+                    imgFile: imgData,
+                    docFile: docData // ส่งข้อมูลไฟล์ Portfolio ไป Backend
+                };
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload),
+                    redirect: 'follow'
+                });
+
+                const text = await response.text();
+                const result = JSON.parse(text);
+
+                $('#loader-overlay').hide();
+                if (result.status === 'success') {
+                    Swal.fire('สำเร็จ', 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+                    document.getElementById('dataForm').reset();
+                    fetchTableData(); // อัพเดทข้อมูลตารางใหม่ทันที
+                } else {
+                    Swal.fire('เกิดข้อผิดพลาดจาก Server', result.message, 'error');
+                }
+            } catch (error) {
+                handleFetchError(error);
+            }
+        }
+
+        // --- 6. Generate PDF Feature (ส่ง Filtered Data เป็น POST ไปให้ Back-End) ---
+        function generatePDF() {
+            if (!API_URL || API_URL === "นำ_URL_WEB_APP_มาใส่ที่นี่") return Swal.fire('ระบบยังไม่พร้อม', 'กรุณาตั้งค่า API_URL ก่อน', 'error');
+            
+            if (currentFilteredTableData.length === 0) {
+                return Swal.fire('ไม่มีข้อมูล', 'ไม่มีข้อมูลในตารางสำหรับสร้างรายงาน PDF', 'warning');
+            }
+
+            $('#loader-text').text("กำลังสร้างไฟล์เอกสาร PDF...");
+            $('#loader-overlay').show();
+            
+            const payload = {
+                action: 'generatePDF',
+                filteredData: currentFilteredTableData // ส่งเฉพาะข้อมูลที่กรองแล้วตามตาราง
+            };
+
+            fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload),
+                redirect: 'follow'
+            })
+            .then(async response => {
+                const text = await response.text();
+                try { return JSON.parse(text); } 
+                catch (e) { throw new Error("Server Error:\n" + text.substring(0, 100)); }
+            })
+            .then(result => {
+                $('#loader-overlay').hide();
+                if (result.status === 'success') {
+                    Swal.fire({
+                        title: 'สร้างรายงานสำเร็จ',
+                        text: 'ไฟล์ PDF ถูกสร้างและบันทึกลงระบบแล้ว',
+                        icon: 'success',
+                        showCancelButton: true,
+                        confirmButtonText: 'เปิดดู PDF',
+                        cancelButtonText: 'ปิด'
+                    }).then((res) => {
+                        if (res.isConfirmed) {
+                            window.open(result.url, '_blank');
+                        }
+                    });
+                    fetchTableData(); // รีเฟรชตารางเพื่อนำปุ่ม PDF มาแสดง
+                } else {
+                    Swal.fire('เกิดข้อผิดพลาด', result.message, 'error');
+                }
+            })
+            .catch(handleFetchError);
+        }
+
+        // --- 7. Dark Mode Toggle ---
+        function toggleDarkMode() {
+            $('body').toggleClass('dark-mode');
+            if($('body').hasClass('dark-mode')) {
+                $('.main-header').removeClass('navbar-white navbar-light').addClass('navbar-dark');
+            } else {
+                $('.main-header').removeClass('navbar-dark').addClass('navbar-white navbar-light');
+            }
+        }
+    </script>
+</body>
+</html>
